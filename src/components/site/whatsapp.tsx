@@ -33,7 +33,9 @@ export function WhatsAppWidget({ number, name }: { number: string | null; name: 
   // On phones the Donate bar sits at the bottom, so the button rides above it there.
   const lifted = !pathname.startsWith("/donate")
   return (
-    <div className={cn("fixed right-4 z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6", lifted ? "bottom-24" : "bottom-5")}>
+    // The wrapper is as big as the (hidden) chat panel, so it must never catch clicks itself: only the
+    // round button, and the panel while it's open, do. Otherwise it silently blocks forms underneath.
+    <div className={cn("pointer-events-none fixed right-4 z-40 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6", lifted ? "bottom-24" : "bottom-5")}>
       {/* Always in the page, so it can ease in and out rather than pop. */}
       <div
         role="dialog"
@@ -42,7 +44,7 @@ export function WhatsAppWidget({ number, name }: { number: string | null; name: 
         inert={!open}
         className={cn(
           "w-[320px] max-w-[calc(100vw-2rem)] origin-bottom-right overflow-hidden bg-white shadow-[0_24px_60px_-20px_rgba(15,47,87,.55)] transition-all duration-300 ease-in-out",
-          open ? "visible translate-y-0 scale-100 opacity-100" : "pointer-events-none invisible translate-y-4 scale-90 opacity-0",
+          open ? "pointer-events-auto visible translate-y-0 scale-100 opacity-100" : "pointer-events-none invisible translate-y-4 scale-90 opacity-0",
         )}
       >
           <div className="flex items-center justify-between bg-[#075e54] px-5 py-4 text-white">
@@ -71,7 +73,7 @@ export function WhatsAppWidget({ number, name }: { number: string | null; name: 
         onClick={() => { setOpen((o) => !o); setOpened(true) }}
         aria-expanded={open}
         aria-label={open ? "Close WhatsApp chat" : "Chat with us on WhatsApp"}
-        className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#25d366] text-white shadow-[0_12px_30px_-8px_rgba(37,211,102,.7)] transition-transform duration-300 ease-in-out hover:scale-110 active:scale-95"
+        className="pointer-events-auto relative flex h-14 w-14 items-center justify-center rounded-full bg-[#25d366] text-white shadow-[0_12px_30px_-8px_rgba(37,211,102,.7)] transition-transform duration-300 ease-in-out hover:scale-110 active:scale-95"
       >
         {/* A soft pulse invites a first tap, and stops once the chat has been opened. */}
         {!opened && <span aria-hidden className="absolute inset-0 rounded-full bg-[#25d366] opacity-60 motion-safe:animate-ping" />}
