@@ -1,11 +1,11 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useState, useSyncExternalStore } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import {
-  BookOpen, Briefcase, ChartColumn, History, Newspaper, FileLock2, HeartHandshake, Printer, ExternalLink, FileText, HandCoins, Inbox, LayoutDashboard, LogOut, Mail, MapPin, Menu,
+  BookOpen, Briefcase, ChartColumn, ChevronDown, Globe, HandHeart, History, Newspaper, FileLock2, HeartHandshake, Printer, ExternalLink, FileText, HandCoins, Inbox, LayoutDashboard, LogOut, Mail, MapPin, Menu,
   Repeat, Settings, ShieldCheck, Sparkles, UserCog, Users, X,
 } from "lucide-react"
 import { logout } from "@/lib/actions/admin"
@@ -14,13 +14,15 @@ import { cn } from "@/lib/format"
 
 type Item = { href: string; label: string; icon: React.ElementType; can?: keyof Me["can"]; count?: string }
 
-const GROUPS: { title?: string; items: Item[] }[] = [
+const DASHBOARD: Item = { href: "/admin", label: "Dashboard", icon: LayoutDashboard }
+
+const GROUPS: { title: string; icon: React.ElementType; items: Item[] }[] = [
   {
+    title: "Giving & people",
+    icon: HandHeart,
     items: [
-      { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
       { href: "/admin/donations", label: "Donations", icon: HandCoins, can: "donations" },
       { href: "/admin/donors", label: "Donors", icon: HeartHandshake, can: "donations" },
-      { href: "/admin/insights", label: "Giving insights", icon: ChartColumn, can: "donations" },
       { href: "/admin/monthly", label: "Monthly gifts", icon: Repeat, can: "donations" },
       { href: "/admin/volunteers", label: "Volunteers", icon: Users, can: "volunteers", count: "volunteers" },
       { href: "/admin/enquiries", label: "Enquiries", icon: Inbox, can: "enquiries", count: "enquiries" },
@@ -29,7 +31,8 @@ const GROUPS: { title?: string; items: Item[] }[] = [
     ],
   },
   {
-    title: "Website content",
+    title: "Website",
+    icon: Globe,
     items: [
       { href: "/admin/content/stories", label: "News & stories", icon: BookOpen, can: "content" },
       { href: "/admin/content/programs", label: "Programs", icon: Sparkles, can: "content" },
@@ -40,16 +43,40 @@ const GROUPS: { title?: string; items: Item[] }[] = [
     ],
   },
   {
-    title: "Settings",
+    title: "Admin",
+    icon: Settings,
     items: [
-      { href: "/admin/settings", label: "Site & payments", icon: Settings, can: "settings" },
-      { href: "/admin/team", label: "Users & roles", icon: ShieldCheck, can: "team" },
+      { href: "/admin/insights", label: "Giving insights", icon: ChartColumn, can: "donations" },
       { href: "/admin/report", label: "Board report", icon: Printer, can: "settings" },
       { href: "/admin/activity", label: "Activity", icon: History, can: "settings" },
       { href: "/admin/privacy", label: "Data requests", icon: FileLock2, can: "settings" },
+      { href: "/admin/team", label: "Users & roles", icon: ShieldCheck, can: "team" },
+      { href: "/admin/settings", label: "Site & payments", icon: Settings, can: "settings" },
     ],
   },
 ]
+const ALL_ITEMS = [DASHBOARD, ...GROUPS.flatMap((g) => g.items)]
+
+// Which groups the person has opened, remembered in this browser. Read after hydration ("" on the server).
+const OPEN_KEY = "oaow_nav_open"
+const OPEN_EVENT = "oaow:nav"
+const readOpen = () => localStorage.getItem(OPEN_KEY) ?? ""
+const subscribeOpen = (cb: () => void) => { window.addEventListener(OPEN_EVENT, cb); return () => window.removeEventListener(OPEN_EVENT, cb) }
+function toggleOpen(title: string) {
+  const open = new Set(readOpen().split("|").filter(Boolean))
+  if (open.has(title)) open.delete(title)
+  else open.add(title)
+  localStorage.setItem(OPEN_KEY, [...open].join("|"))
+  window.dispatchEvent(new Event(OPEN_EVENT))
+}
+
+function CountBadge({ n, label }: { n: number; label: string }) {
+  return (
+    <span className="min-w-6 rounded-full bg-gold px-1.5 py-0.5 text-center text-[0.6875rem] font-bold leading-4 text-navy" aria-label={`${n} new`} title={label}>
+      {n > 99 ? "99+" : n}
+    </span>
+  )
+}
 
 export function AdminShell({ me, counts: initialCounts = {}, children }: { me: Me; counts?: Record<string, number>; children: React.ReactNode }) {
   const pathname = usePathname()
@@ -75,28 +102,37 @@ export function AdminShell({ me, counts: initialCounts = {}, children }: { me: M
     setSeen(initialCounts)
     setCounts(initialCounts)
   }
-  const waiting = GROUPS.flatMap((g) => g.items).filter((i) => i.count && (!i.can || me.can[i.can])).reduce((sum, i) => sum + (counts[i.count!] ?? 0), 0)
+  const visible = (item: Item) => !item.can || me.can[item.can]
+  const waiting = ALL_ITEMS.filter((i) => i.count && visible(i)).reduce((sum, i) => sum + (counts[i.count!] ?? 0), 0)
   const active = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href))
-  const section = GROUPS.flatMap((g) => g.items).filter((i) => active(i.href)).sort((a, b) => b.href.length - a.href.length)[0]?.label ?? (pathname.startsWith("/admin/account") ? "Your account" : "Dashboard")
+  const section = ALL_ITEMS.filter((i) => active(i.href)).sort((a, b) => b.href.length - a.href.length)[0]?.label ?? (pathname.startsWith("/admin/account") ? "Your account" : "Dashboard")
+  const opened = new Set(useSyncExternalStore(subscribeOpen, readOpen, () => "").split("|").filter(Boolean))
+  const link = (item: Item, nested = false) => (
+    <Link key={item.href} href={item.href} onClick={() => setOpen(false)}
+      className={cn("relative mb-0.5 flex items-center gap-3 py-2 pr-3 text-sm transition-colors", nested ? "pl-5" : "px-3", active(item.href) ? "bg-[linear-gradient(90deg,rgba(124,194,66,.22),rgba(255,255,255,.06))] font-semibold text-white before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:bg-lime" : "text-[#c9d4e3] hover:bg-white/5 hover:text-white")}>
+      <item.icon size={nested ? 17 : 18} /> <span className="flex-1">{item.label}</span>
+      {item.count && counts[item.count] ? <CountBadge n={counts[item.count]} label={`${counts[item.count]} new, waiting for a reply`} /> : null}
+    </Link>
+  )
   const nav = (
     <nav className="flex-1 overflow-y-auto px-3 pb-6" aria-label="Admin">
-      {GROUPS.map((group, i) => {
-        const items = group.items.filter((item) => !item.can || me.can[item.can])
+      <div className="mt-2">{link(DASHBOARD)}</div>
+      {GROUPS.map((group) => {
+        const items = group.items.filter(visible)
         if (!items.length) return null
+        const here = items.some((i) => active(i.href))
+        const isOpen = here || opened.has(group.title)
+        const inside = items.filter((i) => i.count).reduce((sum, i) => sum + (counts[i.count!] ?? 0), 0)
+        const id = `nav-${group.title.replace(/\W+/g, "-").toLowerCase()}`
         return (
-          <div key={i} className="mt-4">
-            {group.title && <p className="mb-2 px-3 text-[0.6562rem] font-bold uppercase tracking-[0.2em] text-[#7f93ad]">{group.title}</p>}
-            {items.map((item) => (
-              <Link key={item.href} href={item.href} onClick={() => setOpen(false)}
-                className={cn("relative mb-0.5 flex items-center gap-3 px-3 py-2 text-sm transition-colors", active(item.href) ? "bg-[linear-gradient(90deg,rgba(124,194,66,.22),rgba(255,255,255,.06))] font-semibold text-white before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:bg-lime" : "text-[#c9d4e3] hover:bg-white/5 hover:text-white")}>
-                <item.icon size={18} /> <span className="flex-1">{item.label}</span>
-                {item.count && counts[item.count] ? (
-                  <span className="min-w-6 rounded-full bg-gold px-1.5 py-0.5 text-center text-[0.6875rem] font-bold leading-4 text-navy" aria-label={`${counts[item.count]} new`} title={`${counts[item.count]} new, waiting for a reply`}>
-                    {counts[item.count] > 99 ? "99+" : counts[item.count]}
-                  </span>
-                ) : null}
-              </Link>
-            ))}
+          <div key={group.title} className="mt-3">
+            <button type="button" onClick={() => !here && toggleOpen(group.title)} aria-expanded={isOpen} aria-controls={id}
+              className={cn("flex w-full items-center gap-3 whitespace-nowrap px-3 py-2 text-left text-[0.6875rem] font-bold uppercase tracking-[0.12em]", here ? "cursor-default text-lime" : "text-[#9fb0c6] hover:text-white")}>
+              <group.icon size={15} /> <span className="flex-1">{group.title}</span>
+              {!isOpen && inside > 0 && <CountBadge n={inside} label={`${inside} new inside`} />}
+              {!here && <ChevronDown size={15} className={cn("transition-transform", isOpen && "rotate-180")} />}
+            </button>
+            {isOpen && <div id={id} className="mt-0.5">{items.map((item) => link(item, true))}</div>}
           </div>
         )
       })}
