@@ -25,6 +25,7 @@ export default async function PrivacyPage() {
           <p>Only the staff who need it: for example, finance staff see donations and county leads see volunteer sign-ups. We never sell or share your information for marketing.</p>
           <h2>How long we keep it</h2>
           <p>Donation records are kept as long as the law requires for our accounts. Volunteer and contact details are kept only as long as they are needed.</p>
+          <p>If you ask us to delete your information, we delete your volunteer applications, messages and newsletter sign-up, and cancel any monthly gift. Records of past gifts stay in our accounts, as the law requires, but with your name, email and phone number removed. Deleted information can remain in our secure backups until those backups are replaced in the normal course; it is not used or restored in the meantime. Paystack and PayPal keep their own records of payments, which you can ask them about directly.</p>
           <h2>Your rights</h2>
           <p>You can ask to see, correct or delete your information, or withdraw your consent, at any time{site.contact.email ? <> by emailing <a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></> : ""}. You may also complain to the Office of the Data Protection Commissioner.</p>
           <h2>Cookies</h2>

@@ -2,11 +2,11 @@
 
 import { useActionState, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { addTeamMember, setTeamMember, type AdminState } from "@/lib/actions/admin"
+import { addTeamMember, resetTwoStep, setTeamMember, type AdminState } from "@/lib/actions/admin"
 import { FormMessage, SubmitButton } from "@/components/site/form-bits"
 import { shortDate } from "@/lib/format"
 
-interface Member { name: string; full_name: string; email: string; enabled: number; last_login: string | null; roles: string[] }
+interface Member { name: string; full_name: string; email: string; enabled: number; last_login: string | null; roles: string[]; two_step?: boolean }
 
 const ROLE_HELP: Record<string, string> = {
   "OAOW Administrator": "Everything, including settings, payments and users",
@@ -69,6 +69,7 @@ function MemberRow({ user, roles, self }: { user: Member; roles: string[]; self:
         <p className="font-semibold">{user.full_name}{self && <span className="ml-2 text-xs text-muted">(you)</span>}</p>
         <p className="text-sm text-muted">{user.email}</p>
         <p className="mt-1 text-xs text-muted">{user.enabled ? `Last signed in ${user.last_login ? shortDate(user.last_login) : "never"}` : "Switched off"}</p>
+        <p className={`mt-1 text-xs font-semibold ${user.two_step ? "text-green" : "text-muted"}`}>{user.two_step ? "Two-step sign-in on" : "No two-step sign-in"}</p>
         </div>
       </div>
       <div>
@@ -89,6 +90,11 @@ function MemberRow({ user, roles, self }: { user: Member; roles: string[]; self:
             <button type="button" disabled={pending} onClick={() => confirm(user.enabled ? `Remove ${user.full_name}'s access?` : `Restore ${user.full_name}'s access?`) && run({ enabled: user.enabled ? 0 : 1 })} className="text-xs font-semibold text-[#c0392b]">
               {user.enabled ? "Remove access" : "Restore access"}
             </button>
+            {user.two_step && (
+              <button type="button" disabled={pending} onClick={() => confirm(`Reset ${user.full_name}'s two-step sign-in? Use this if they've lost their phone. They'll be signed out and can set it up again.`) && start(async () => { const r = await resetTwoStep(user.name); setMessage(r.ok ? "Two-step reset" : r.error ?? "Not reset"); if (r.ok) router.refresh() })} className="text-xs font-semibold text-navy hover:underline">
+                Reset two-step sign-in
+              </button>
+            )}
             {message && <span className="text-xs text-muted">{message}</span>}
           </div>
         )}

@@ -37,6 +37,7 @@ export function SettingsForm({ initial }: { initial: Values }) {
       const rest: Record<string, unknown> = { ...v }
       delete rest.secrets_set
       delete rest.paystack_webhook
+      delete rest.email_ready
       const result = await saveSettings({ ...rest, ...Object.fromEntries(Object.entries(secrets).filter(([, x]) => x)) })
       setMessage({ ok: result.ok, text: result.ok ? result.message ?? "Saved." : result.error ?? "Not saved." })
       if (result.ok) { setSecrets({ paystack_secret_key: "", paypal_client_secret: "" }); router.refresh() }
@@ -69,7 +70,39 @@ export function SettingsForm({ initial }: { initial: Values }) {
         {text("usd_rate", "Shillings per US dollar", { type: "number", step: "0.01" })}
         <div className="sm:col-span-2">{check("tax_deductible", "Donations are tax-deductible (tick only with a KRA exemption certificate)")}</div>
         {text("site_url", "Website address (for payment return links)")}
-        {text("receipt_sender_name", "Receipts sent from (name)")}
+      </section>
+
+      <section className={section} id="security">
+        <div className="sm:col-span-2">
+          <h2 className="font-display text-lg font-bold">Security</h2>
+          <p className="mt-1 text-sm text-muted">Administrators can change payment keys and see every record, so their accounts matter most. With this on, each administrator must set up two-step sign-in (a code from a phone app) before they can use the portal. Set up your own first, under Your account.</p>
+        </div>
+        <div className="sm:col-span-2">{check("two_step_required", "Require two-step sign-in for administrators")}</div>
+      </section>
+
+      <section className={section} id="analytics">
+        <div className="sm:col-span-2">
+          <h2 className="font-display text-lg font-bold">Website analytics</h2>
+          <p className="mt-1 text-sm text-muted">Optional. With a Google Analytics ID set, visitors are asked first, and analytics only runs if they accept. Leave it empty for no analytics and no cookie banner.</p>
+        </div>
+        {text("analytics_id", "Google Analytics measurement ID", { placeholder: "G-XXXXXXXXXX" })}
+      </section>
+
+      <section className={section} id="emails">
+        <div className="sm:col-span-2">
+          <h2 className="font-display text-lg font-bold">Emails</h2>
+          <p className="mt-1 text-sm text-muted">Receipts, reminders, staff invitations and alerts all go out from the Foundation’s own address, never from anyone else’s on this server.</p>
+        </div>
+        <div className="sm:col-span-2">
+          {text("email_sender", "Send all emails from", { type: "email", placeholder: "info@oneactonewin.org" })}
+          <p className={`mt-2 flex items-start gap-2 text-sm ${v.email_ready ? "text-green" : "text-gold-dark"}`} role="status">
+            {v.email_ready
+              ? "Ready. Emails are being sent from this address."
+              : "Not sending yet. Your system administrator first adds this address in Frappe Desk as an Email Account with outgoing mail on (not the site’s default account). Then enter it here and save. Until then no receipts, reminders or invitations are sent."}
+          </p>
+        </div>
+        {text("receipt_sender_name", "Name shown as the sender")}
+        <div />
         {text("finance_email", "Send donation alerts to", { type: "email" })}
         {text("notify_email", "Send volunteer and enquiry alerts to", { type: "email" })}
         <div className="sm:col-span-2">

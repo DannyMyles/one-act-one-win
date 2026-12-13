@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import Link from "next/link"
+import { Eye } from "lucide-react"
 import { notFound } from "next/navigation"
 import { ContentForm } from "@/components/admin/content-form"
 import { PageTitle } from "@/components/admin/ui"
@@ -30,7 +31,14 @@ async function Editor({ params }: { params: PageProps<"/admin/content/[kind]/[na
       <PageTitle
         title={isNew ? `New ${config.singular}` : String(initial[config.titleField] ?? name)}
         subtitle={config.description}
-        actions={<Link href={`/admin/content/${kind}`} className="btn-outline btn-sm">Back to {config.title.toLowerCase()}</Link>}
+        actions={
+          <>
+            {kind === "stories" && !isNew && (
+              <Link href={`/admin/preview/story/${encodeURIComponent(name)}`} target="_blank" className="btn-outline btn-sm"><Eye size={15} /> Preview</Link>
+            )}
+            <Link href={`/admin/content/${kind}`} className="btn-outline btn-sm">Back to {config.title.toLowerCase()}</Link>
+          </>
+        }
       />
       <ContentForm key={name} kind={kind} name={isNew ? undefined : name} initial={initial} options={options} />
     </>

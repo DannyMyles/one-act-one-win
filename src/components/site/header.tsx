@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Heart, Mail, Menu, Phone, ShieldCheck, Smartphone, X } from "lucide-react"
+import { Heart, Mail, Menu, Phone, Search, ShieldCheck, Smartphone, X } from "lucide-react"
 import { Logo } from "./logo"
 import { cn } from "@/lib/format"
 
@@ -64,6 +64,9 @@ export function Header({ registration, email, phone }: { registration: string; e
           ))}
         </nav>
         <div className="flex items-center gap-3">
+          <Link href="/search" className="p-2 text-navy hover:text-green" aria-label="Search the website" title="Search">
+            <Search size={20} />
+          </Link>
           <Link href="/donate" className="btn-gold hidden sm:inline-flex">
             <Heart size={16} /> Donate
           </Link>

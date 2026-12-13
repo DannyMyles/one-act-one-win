@@ -1,4 +1,6 @@
 import { Suspense } from "react"
+import Link from "next/link"
+import { MessageSquareReply } from "lucide-react"
 import { RecordEditor } from "@/components/admin/record-editor"
 import { Empty, FilterBar, FilterSelect, PageTitle, Pager, td, th } from "@/components/admin/ui"
 import { admin } from "@/lib/frappe"
@@ -20,7 +22,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/admin/enquirie
   const data = await admin<Paged<Row>>("records", { params: { kind: "enquiries", ...p, start, limit: 25 } })
   return (
     <>
-      <PageTitle title="Enquiries" subtitle="Messages from the contact form. Reply by email, then mark them replied." />
+      <PageTitle title="Enquiries" subtitle="Messages from the contact form. Open one to reply from the Foundation’s address; replies are kept with the enquiry." />
       <FilterBar action="/admin/enquiries">
         <label className="text-xs font-semibold text-muted">Search<input name="search" defaultValue={p.search} className="field mt-1 w-56 py-2 text-sm" /></label>
         <FilterSelect name="status" label="Status" value={p.status} options={["New", "Replied", "Closed"]} />
@@ -34,11 +36,12 @@ async function List({ searchParams }: { searchParams: PageProps<"/admin/enquirie
               {data.rows.map((r) => (
                 <tr key={r.name} className="border-b border-line last:border-0">
                   <td className={td}>
-                    <b>{r.full_name}</b>
-                    <a href={`mailto:${r.email}?subject=${encodeURIComponent(`Re: your message to One Act One Win (${r.topic})`)}`} className="block text-xs text-green">{r.email}</a>
+                    <Link href={`/admin/enquiries/${encodeURIComponent(r.name)}`} className="font-semibold text-navy hover:text-green hover:underline">{r.full_name}</Link>
+                    <span className="block text-xs text-muted">{r.email}</span>
                     <span className="block text-xs text-muted">{r.topic} · {shortDate(r.creation)}</span>
+                    <Link href={`/admin/enquiries/${encodeURIComponent(r.name)}`} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-green hover:underline"><MessageSquareReply size={14} /> {r.status === "New" ? "Reply" : "Open"}</Link>
                   </td>
-                  <td className={td}><p className="max-w-xl whitespace-pre-line leading-6">{r.message}</p></td>
+                  <td className={td}><p className="line-clamp-4 max-w-xl whitespace-pre-line leading-6">{r.message}</p></td>
                   <td className={td}><RecordEditor kind="enquiries" name={r.name} status={r.status} statuses={["New", "Replied", "Closed"]} notes={r.notes} /></td>
                 </tr>
               ))}

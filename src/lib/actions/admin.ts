@@ -13,6 +13,8 @@ export interface AdminState {
   error?: string
   message?: string
   name?: string
+  /** Set when the password was right and a code from the authenticator app is needed next. */
+  ticket?: string
 }
 
 const fail = (error: unknown): AdminState => ({ ok: false, error: error instanceof FrappeError ? error.message : "Something went wrong. Please try again." })
@@ -31,16 +33,69 @@ function safeNext(value: FormDataEntryValue | null) {
 export async function login(_prev: AdminState | null, form: FormData): Promise<AdminState> {
   let target = "/admin"
   try {
-    const result = await call<{ user: Me; tokens: TokenResponse }>("login", {
+    const result = await call<{ user: Me; tokens: TokenResponse; two_step?: boolean; ticket?: string }>("login", {
       body: { usr: String(form.get("email") ?? "").trim(), pwd: String(form.get("password") ?? "") },
       forwardedFor: await forwarded(),
     })
+    if (result.two_step && result.ticket) return { ok: true, ticket: result.ticket }
     ;(await cookies()).set(SESSION_COOKIE, await sealSession(toSession(result.tokens)), cookieOptions())
     target = safeNext(form.get("next"))
   } catch (error) {
     return fail(error)
   }
   redirect(target)
+}
+
+export async function loginTwoStep(_prev: AdminState | null, form: FormData): Promise<AdminState> {
+  let target = "/admin"
+  const ticket = String(form.get("ticket") ?? "")
+  try {
+    const result = await call<{ user: Me; tokens: TokenResponse }>("login_two_step", {
+      body: { ticket, code: String(form.get("code") ?? "").trim() },
+      forwardedFor: await forwarded(),
+    })
+    ;(await cookies()).set(SESSION_COOKIE, await sealSession(toSession(result.tokens)), cookieOptions())
+    target = safeNext(form.get("next"))
+  } catch (error) {
+    return { ...fail(error), ticket }
+  }
+  redirect(target)
+}
+
+export async function startTwoStep(): Promise<AdminState & { secret?: string; uri?: string }> {
+  try {
+    const r = await admin<{ secret: string; uri: string }>("two_step_start", { body: {} })
+    return { ok: true, ...r }
+  } catch (error) {
+    return fail(error)
+  }
+}
+
+export async function confirmTwoStep(code: string): Promise<AdminState & { codes?: string[] }> {
+  try {
+    const r = await admin<{ ok: boolean; recovery_codes: string[] }>("two_step_confirm", { body: { code } })
+    return { ok: true, codes: r.recovery_codes }
+  } catch (error) {
+    return fail(error)
+  }
+}
+
+export async function disableTwoStep(password: string): Promise<AdminState> {
+  try {
+    await admin("two_step_disable", { body: { password } })
+    return { ok: true, message: "Two-step sign-in is off." }
+  } catch (error) {
+    return fail(error)
+  }
+}
+
+export async function resetTwoStep(email: string): Promise<AdminState> {
+  try {
+    await admin("two_step_reset", { body: { email } })
+    return { ok: true, message: "Two-step sign-in reset. They can sign in with their password and set it up again." }
+  } catch (error) {
+    return fail(error)
+  }
 }
 
 export async function logout() {
@@ -125,8 +180,10 @@ export async function saveSettings(values: Record<string, unknown>): Promise<Adm
 
 export async function addTeamMember(_prev: AdminState | null, form: FormData): Promise<AdminState> {
   try {
-    await admin("add_team_member", { body: { full_name: form.get("full_name"), email: form.get("email"), roles: form.getAll("roles") } })
-    return { ok: true, message: "Invitation sent. They'll get an email to choose a password." }
+    const result = await admin<{ ok: boolean; emailed?: boolean }>("add_team_member", { body: { full_name: form.get("full_name"), email: form.get("email"), roles: form.getAll("roles") } })
+    return result.emailed === false
+      ? { ok: true, message: "Account created, but no invitation was emailed: the Foundation's sending address isn't set up yet (Site & payments > Emails). Once it is, use “Forgot password” on the sign-in page with their address." }
+      : { ok: true, message: "Invitation sent. They'll get an email to choose a password." }
   } catch (error) {
     return fail(error)
   }
@@ -138,5 +195,79 @@ export async function setTeamMember(email: string, values: { roles?: string[]; e
     return { ok: true, message: "Saved." }
   } catch (error) {
     return fail(error)
+  }
+}
+
+export async function replyTo(kind: "enquiries" | "volunteers", name: string, message: string): Promise<AdminState> {
+  try {
+    await admin("reply", { body: { kind, name, message } })
+    return { ok: true, message: "Reply sent." }
+  } catch (error) {
+    return fail(error)
+  }
+}
+
+export async function resendReceipt(reference: string): Promise<AdminState> {
+  try {
+    const result = await admin<{ ok: boolean; email: string }>("resend_receipt", { body: { reference } })
+    return { ok: true, message: `Receipt sent to ${result.email}.` }
+  } catch (error) {
+    return fail(error)
+  }
+}
+
+export async function eraseData(query: string, confirm: string): Promise<AdminState & { summary?: string[] }> {
+  try {
+    const result = await admin<{ ok: boolean; records: number; summary: string[] }>("data_request_erase", { body: { query, confirm } })
+    return { ok: true, message: `Done: ${result.records} ${result.records === 1 ? "record" : "records"} handled.`, summary: result.summary }
+  } catch (error) {
+    return fail(error)
+  }
+}
+
+export async function saveNewsletter(values: { subject: string; body: string }, name?: string): Promise<AdminState> {
+  try {
+    const result = await admin<{ ok: boolean; name: string }>("newsletter_save", { body: { values, name } })
+    return { ok: true, message: "Saved.", name: result.name }
+  } catch (error) {
+    return fail(error)
+  }
+}
+
+export async function deleteNewsletter(name: string): Promise<AdminState> {
+  try {
+    await admin("newsletter_delete", { body: { name } })
+  } catch (error) {
+    return fail(error)
+  }
+  redirect("/admin/newsletters")
+}
+
+export async function testNewsletter(name: string): Promise<AdminState> {
+  try {
+    const result = await admin<{ ok: boolean; to: string }>("newsletter_test", { body: { name } })
+    return { ok: true, message: `Test sent to ${result.to}.` }
+  } catch (error) {
+    return fail(error)
+  }
+}
+
+export async function sendNewsletter(name: string, confirmCount: number): Promise<AdminState> {
+  try {
+    const result = await admin<{ ok: boolean; recipients: number }>("newsletter_send", { body: { name, confirm_count: confirmCount } })
+    return { ok: true, message: `Sending to ${result.recipients} ${result.recipients === 1 ? "subscriber" : "subscribers"}. It goes out over the next few minutes.` }
+  } catch (error) {
+    return fail(error)
+  }
+}
+
+export interface LibraryPhoto { url: string; credit: string | null; credit_url: string | null; used_in: string[] }
+
+export async function getPhotoLibrary(): Promise<{ ok: boolean; photos: LibraryPhoto[]; error?: string }> {
+  try {
+    const result = await admin<{ photos: LibraryPhoto[] }>("photo_library")
+    return { ok: true, photos: result.photos }
+  } catch (error) {
+    return { ...fail(error), photos: [] }
   }
 }

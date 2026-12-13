@@ -44,7 +44,7 @@ export async function subscribe(_prev: FormState | null, form: FormData): Promis
   try {
     const data = fields(form)
     await publicPost("subscribe", { data: { ...data, consent: data.consent ? 1 : 0 } })
-    return { ok: true, message: "You're subscribed. Thank you!" }
+    return { ok: true, message: "Almost done: check your email and click the link to confirm. (Nothing there? Look in your spam folder.)" }
   } catch (error) {
     return failure(error)
   }
@@ -88,5 +88,18 @@ export async function cancelMonthlyGift(token: string): Promise<MonthlyGift | nu
     return await publicPost<MonthlyGift>("cancel_monthly_gift", { token })
   } catch {
     return null
+  }
+}
+
+export async function newsletterAction(_prev: FormState | null, form: FormData): Promise<FormState> {
+  const action = form.get("action") === "unsubscribe" ? "unsubscribe" : "confirm"
+  try {
+    await publicPost(action === "confirm" ? "newsletter_confirm" : "newsletter_unsubscribe", { email: String(form.get("email") ?? ""), token: String(form.get("token") ?? "") })
+    return {
+      ok: true,
+      message: action === "confirm" ? "You're subscribed. Thank you! We'll send our news about once a month." : "You've been unsubscribed. You won't get the newsletter any more.",
+    }
+  } catch (error) {
+    return failure(error)
   }
 }

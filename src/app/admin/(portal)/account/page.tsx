@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import { PasswordForm } from "@/components/admin/password-form"
+import { TwoStepPanel } from "@/components/admin/two-step"
 import { PageTitle } from "@/components/admin/ui"
 import { getMe } from "@/lib/admin-data"
 
@@ -10,7 +11,10 @@ export default function AccountPage() {
     <>
       <PageTitle title="Your account" />
       <Suspense><Who /></Suspense>
-      <PasswordForm />
+      <div className="space-y-5">
+        <Suspense><TwoStep /></Suspense>
+        <PasswordForm />
+      </div>
     </>
   )
 }
@@ -24,4 +28,9 @@ async function Who() {
       <p className="mt-3 text-xs text-muted">Roles: {me.roles.join(", ")}</p>
     </div>
   )
+}
+
+async function TwoStep() {
+  const me = await getMe()
+  return <TwoStepPanel enabled={me.two_step.enabled} required={me.two_step.required} />
 }

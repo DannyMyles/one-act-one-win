@@ -1,5 +1,6 @@
 import { Suspense } from "react"
 import Link from "next/link"
+import { ResendReceipt } from "@/components/admin/resend-receipt"
 import { Badge, PageTitle } from "@/components/admin/ui"
 import { admin } from "@/lib/frappe"
 import { money, shortDate } from "@/lib/format"
@@ -19,12 +20,20 @@ export default function DonationPage({ params }: PageProps<"/admin/donations/[re
 async function Detail({ params }: { params: PageProps<"/admin/donations/[reference]">["params"] }) {
   const { reference } = await params
   const d = await admin<Doc>("donation", { params: { reference } })
+  const realEmail = d.email && !String(d.email).endsWith("@donors.oneactonewin.org") ? String(d.email).trim().toLowerCase() : null
+  const donorKey = realEmail ?? (d.phone ? `tel:${String(d.phone).trim()}` : null)
   const row = (label: string, value: React.ReactNode) => (
     <div className="flex justify-between gap-6 border-b border-line py-3 text-sm last:border-0"><dt className="text-muted">{label}</dt><dd className="text-right font-semibold">{value || "—"}</dd></div>
   )
   return (
     <>
-      <PageTitle title={money(Number(d.amount), String(d.currency))} subtitle={`Reference ${d.reference}`} actions={<Link href="/admin/donations" className="btn-outline btn-sm">Back to donations</Link>} />
+      <PageTitle title={money(Number(d.amount), String(d.currency))} subtitle={`Reference ${d.reference}`} actions={
+        <>
+          {d.status === "Successful" && d.email && !String(d.email).endsWith("@donors.oneactonewin.org") && <ResendReceipt reference={String(d.reference)} />}
+          {donorKey && <Link href={`/admin/donors/${encodeURIComponent(donorKey)}`} className="btn-outline btn-sm">All gifts from this donor</Link>}
+          <Link href="/admin/donations" className="btn-outline btn-sm">Back to donations</Link>
+        </>
+      } />
       <div className="grid gap-4 lg:grid-cols-2">
         <dl className="card p-5">
           <h2 className="mb-2 font-display font-bold">Gift</h2>
@@ -40,7 +49,7 @@ async function Detail({ params }: { params: PageProps<"/admin/donations/[referen
         <dl className="card p-5">
           <h2 className="mb-2 font-display font-bold">Donor</h2>
           {row("Name", d.donor_name)}
-          {row("Email", d.email)}
+          {row("Email", realEmail ?? "None given")}
           {row("Phone", d.phone)}
           {row("Anonymous on the website", d.anonymous ? "Yes" : "No")}
           {row("Consent recorded", d.consent ? "Yes" : "No")}

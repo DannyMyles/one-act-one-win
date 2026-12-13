@@ -21,10 +21,10 @@ async function List({ searchParams }: { searchParams: PageProps<"/admin/subscrib
   const data = await admin<Paged<Row>>("records", { params: { kind: "subscribers", ...p, start, limit: 50 } })
   return (
     <>
-      <PageTitle title="Newsletter subscribers" subtitle="Export the list to import into Mailchimp or Brevo." actions={<Link href="/admin/export/subscribers?status=Subscribed" className="btn-outline btn-sm">Export subscribed (CSV)</Link>} />
+      <PageTitle title="Newsletter subscribers" subtitle="People who signed up on the website. Only confirmed subscribers get newsletters; Pending means they haven’t clicked the link in their confirmation email yet." actions={<Link href="/admin/export/subscribers?status=Subscribed" className="btn-outline btn-sm">Export subscribed (CSV)</Link>} />
       <FilterBar action="/admin/subscribers">
         <label className="text-xs font-semibold text-muted">Search<input name="search" defaultValue={p.search} className="field mt-1 w-56 py-2 text-sm" /></label>
-        <FilterSelect name="status" label="Status" value={p.status} options={["Subscribed", "Unsubscribed"]} />
+        <FilterSelect name="status" label="Status" value={p.status} options={["Pending", "Subscribed", "Unsubscribed"]} />
       </FilterBar>
       <div className="card overflow-x-auto">
         {data.rows.length ? (
@@ -35,7 +35,7 @@ async function List({ searchParams }: { searchParams: PageProps<"/admin/subscrib
                 <tr key={r.name} className="border-b border-line last:border-0">
                   <td className={td}><b>{r.email}</b><span className="block text-xs text-muted">{r.source}</span></td>
                   <td className={td}>{shortDate(r.creation)}</td>
-                  <td className={td}><RecordEditor kind="subscribers" name={r.name} status={r.status} statuses={["Subscribed", "Unsubscribed"]} /></td>
+                  <td className={td}><RecordEditor kind="subscribers" name={r.name} status={r.status} statuses={r.status === "Pending" ? ["Pending", "Subscribed", "Unsubscribed"] : ["Subscribed", "Unsubscribed"]} /></td>
                 </tr>
               ))}
             </tbody>

@@ -2,11 +2,12 @@
 
 import { useActionState } from "react"
 import Link from "next/link"
-import { forgotPassword, login, resetPassword, type AdminState } from "@/lib/actions/admin"
+import { forgotPassword, login, loginTwoStep, resetPassword, type AdminState } from "@/lib/actions/admin"
 import { FormMessage, SubmitButton } from "@/components/site/form-bits"
 
 export function LoginForm({ next, expired }: { next?: string; expired?: boolean }) {
   const [state, action] = useActionState<AdminState | null, FormData>(login, null)
+  if (state?.ticket) return <CodeStep ticket={state.ticket} next={next} />
   return (
     <form action={action} className="space-y-5">
       <div>
@@ -77,6 +78,29 @@ export function ResetForm({ resetKey, welcome }: { resetKey: string; welcome: bo
       </div>
       <FormMessage state={state} />
       <SubmitButton className="btn-navy w-full">Save password</SubmitButton>
+    </form>
+  )
+}
+
+/** After the right password, when the account has two-step sign-in. */
+function CodeStep({ ticket, next }: { ticket: string; next?: string }) {
+  const [state, action] = useActionState<AdminState | null, FormData>(loginTwoStep, null)
+  return (
+    <form action={action} className="space-y-5">
+      <div>
+        <h1 className="text-3xl font-extrabold">Enter your code</h1>
+        <p className="mt-2 text-muted">Open your authenticator app and enter the 6-digit code for One Act One Win.</p>
+      </div>
+      <input type="hidden" name="ticket" value={state?.ticket ?? ticket} />
+      <input type="hidden" name="next" value={next ?? ""} />
+      <div>
+        <label className="label" htmlFor="code">Code</label>
+        <input id="code" name="code" required autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={11} className="field text-center font-mono text-2xl tracking-[0.4em]" placeholder="123456" />
+        <p className="mt-1.5 text-xs text-muted">Lost your phone? Enter one of your recovery codes instead (like 1a2b-3c4d).</p>
+      </div>
+      <FormMessage state={state} />
+      <SubmitButton className="btn-navy w-full" pendingText="Checking…">Sign in</SubmitButton>
+      <p className="text-center text-sm"><a href="/admin/login" className="font-semibold text-green">Start again</a></p>
     </form>
   )
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { CookieChoiceButton } from "@/components/site/cookie-consent"
 import { PageHero } from "@/components/site/page-hero"
 import { getSiteInfo } from "@/lib/public-data"
 
@@ -19,9 +20,19 @@ export default async function CookiesPage() {
           <p>Cookies are small text files a website stores in your browser, so it can remember things between pages or visits.</p>
           <h2>Cookies we set</h2>
           <ul>
-            <li><b>Visitors:</b> browsing this website, giving or filling in a form does not set any cookies from us.</li>
+            {site.analytics_id ? (
+              <>
+                <li><b>Your cookie choice:</b> when you answer the cookie question, we store your answer for six months (<code>oaow_consent</code>) so we don’t ask on every page.</li>
+                <li><b>Analytics, only if you accept:</b> Google Analytics sets <code>_ga</code> cookies to count visits and see which pages help people most. It doesn’t identify you to us. If you decline, these are not set, and declining later deletes them.</li>
+              </>
+            ) : (
+              <li><b>Visitors:</b> browsing this website, giving or filling in a form does not set any cookies from us.</li>
+            )}
             <li><b>Staff sign-in:</b> people who sign in to our private staff portal get one essential cookie that keeps them signed in. It is encrypted, and is removed when they sign out.</li>
           </ul>
+          {site.analytics_id && (
+            <div className="not-prose my-6"><CookieChoiceButton /></div>
+          )}
           <h2>Cookies set by other services</h2>
           <ul>
             <li><b>Google Maps:</b> the map of our head office on the Contact and Get Involved pages is provided by Google, which may set its own cookies. See <a href="https://policies.google.com/technologies/cookies" target="_blank" rel="noopener noreferrer">Google’s cookie policy</a>.</li>

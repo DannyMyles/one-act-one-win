@@ -9,6 +9,7 @@ import { CONTENT, type Field } from "@/lib/content-config"
 import type { Options } from "@/lib/types"
 import { RichText } from "./rich-text"
 import { UploadField } from "./upload-field"
+import type { LibraryPhoto } from "@/lib/actions/admin"
 import { cn } from "@/lib/format"
 
 type Values = Record<string, unknown>
@@ -39,7 +40,18 @@ export function ContentForm({ kind, name, initial, options }: { kind: string; na
       <div className="card grid gap-5 p-6 sm:grid-cols-2">
         {config.fields.filter((f) => f.type !== "check").map((field) => (
           <div key={field.name} className={cn(field.wide && "sm:col-span-2")}>
-            <FieldInput field={field} value={values[field.name]} onChange={(v) => set(field.name, v)} options={options} />
+            <FieldInput
+              field={field}
+              value={values[field.name]}
+              onChange={(v) => set(field.name, v)}
+              options={options}
+              // The library for photos of places and things; never for board members' portraits.
+              onPick={field.type === "image" && kind !== "team" ? (p) => setValues((v) => ({
+                ...v,
+                [field.name]: p.url,
+                ...(config.fields.some((f) => f.name === "image_credit") && !v.image_credit && p.credit ? { image_credit: p.credit, image_credit_url: p.credit_url } : {}),
+              })) : undefined}
+            />
           </div>
         ))}
       </div>
@@ -66,7 +78,7 @@ export function ContentForm({ kind, name, initial, options }: { kind: string; na
   )
 }
 
-function FieldInput({ field, value, onChange, options }: { field: Field; value: unknown; onChange: (v: unknown) => void; options: Options }) {
+function FieldInput({ field, value, onChange, options, onPick }: { field: Field; value: unknown; onChange: (v: unknown) => void; options: Options; onPick?: (photo: LibraryPhoto) => void }) {
   const id = `f-${field.name}`
   const label = (
     <label htmlFor={id} className="label">
@@ -93,7 +105,7 @@ function FieldInput({ field, value, onChange, options }: { field: Field; value: 
       return <>{label}<input id={id} type="date" value={text ?? ""} onChange={(e) => onChange(e.target.value || null)} className="field" />{help}</>
     case "image":
     case "file":
-      return <><span className="label">{field.label}</span><UploadField value={(value as string) || null} onChange={onChange} kind={field.type === "image" ? "image" : "document"} label={field.label} />{help}</>
+      return <><span className="label">{field.label}</span><UploadField value={(value as string) || null} onChange={onChange} kind={field.type === "image" ? "image" : "document"} label={field.label} onPick={onPick} />{help}</>
     case "programs": {
       const chosen = ((value as { program: string }[]) ?? []).map((r) => r.program)
       return (

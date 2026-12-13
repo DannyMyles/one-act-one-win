@@ -1,28 +1,31 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import {
-  BookOpen, Briefcase, ExternalLink, FileText, HandCoins, Inbox, LayoutDashboard, LogOut, Mail, MapPin, Menu,
+  BookOpen, Briefcase, ChartColumn, History, Newspaper, FileLock2, HeartHandshake, Printer, ExternalLink, FileText, HandCoins, Inbox, LayoutDashboard, LogOut, Mail, MapPin, Menu,
   Repeat, Settings, ShieldCheck, Sparkles, UserCog, Users, X,
 } from "lucide-react"
 import { logout } from "@/lib/actions/admin"
 import type { Me } from "@/lib/types"
 import { cn } from "@/lib/format"
 
-type Item = { href: string; label: string; icon: React.ElementType; can?: keyof Me["can"] }
+type Item = { href: string; label: string; icon: React.ElementType; can?: keyof Me["can"]; count?: string }
 
 const GROUPS: { title?: string; items: Item[] }[] = [
   {
     items: [
       { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
       { href: "/admin/donations", label: "Donations", icon: HandCoins, can: "donations" },
+      { href: "/admin/donors", label: "Donors", icon: HeartHandshake, can: "donations" },
+      { href: "/admin/insights", label: "Giving insights", icon: ChartColumn, can: "donations" },
       { href: "/admin/monthly", label: "Monthly gifts", icon: Repeat, can: "donations" },
-      { href: "/admin/volunteers", label: "Volunteers", icon: Users, can: "volunteers" },
-      { href: "/admin/enquiries", label: "Enquiries", icon: Inbox, can: "enquiries" },
+      { href: "/admin/volunteers", label: "Volunteers", icon: Users, can: "volunteers", count: "volunteers" },
+      { href: "/admin/enquiries", label: "Enquiries", icon: Inbox, can: "enquiries", count: "enquiries" },
       { href: "/admin/subscribers", label: "Subscribers", icon: Mail, can: "subscribers" },
+      { href: "/admin/newsletters", label: "Newsletters", icon: Newspaper, can: "subscribers" },
     ],
   },
   {
@@ -41,13 +44,38 @@ const GROUPS: { title?: string; items: Item[] }[] = [
     items: [
       { href: "/admin/settings", label: "Site & payments", icon: Settings, can: "settings" },
       { href: "/admin/team", label: "Users & roles", icon: ShieldCheck, can: "team" },
+      { href: "/admin/report", label: "Board report", icon: Printer, can: "settings" },
+      { href: "/admin/activity", label: "Activity", icon: History, can: "settings" },
+      { href: "/admin/privacy", label: "Data requests", icon: FileLock2, can: "settings" },
     ],
   },
 ]
 
-export function AdminShell({ me, children }: { me: Me; children: React.ReactNode }) {
+export function AdminShell({ me, counts: initialCounts = {}, children }: { me: Me; counts?: Record<string, number>; children: React.ReactNode }) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const router = useRouter()
+  const mustSetUp = me.two_step.required && !me.two_step.enabled
+  // The server refuses everything else until it's set up; this just takes them straight there.
+  useEffect(() => {
+    if (mustSetUp && !pathname.startsWith("/admin/account")) router.replace("/admin/account")
+  }, [mustSetUp, pathname, router])
+  const [counts, setCounts] = useState(initialCounts)
+  // The layout isn't re-rendered when moving between pages, so the counts are refreshed here.
+  useEffect(() => {
+    let live = true
+    const load = () => fetch("/admin/counts", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((c) => { if (live && c) setCounts(c) }).catch(() => {})
+    load()
+    const timer = setInterval(load, 60_000)
+    return () => { live = false; clearInterval(timer) }
+  }, [pathname])
+  // After a save the server sends fresh counts with the page; use them straight away.
+  const [seen, setSeen] = useState(initialCounts)
+  if (seen !== initialCounts) {
+    setSeen(initialCounts)
+    setCounts(initialCounts)
+  }
+  const waiting = GROUPS.flatMap((g) => g.items).filter((i) => i.count && (!i.can || me.can[i.can])).reduce((sum, i) => sum + (counts[i.count!] ?? 0), 0)
   const active = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href))
   const section = GROUPS.flatMap((g) => g.items).filter((i) => active(i.href)).sort((a, b) => b.href.length - a.href.length)[0]?.label ?? (pathname.startsWith("/admin/account") ? "Your account" : "Dashboard")
   const nav = (
@@ -56,12 +84,17 @@ export function AdminShell({ me, children }: { me: Me; children: React.ReactNode
         const items = group.items.filter((item) => !item.can || me.can[item.can])
         if (!items.length) return null
         return (
-          <div key={i} className="mt-5">
+          <div key={i} className="mt-4">
             {group.title && <p className="mb-2 px-3 text-[0.6562rem] font-bold uppercase tracking-[0.2em] text-[#7f93ad]">{group.title}</p>}
             {items.map((item) => (
               <Link key={item.href} href={item.href} onClick={() => setOpen(false)}
-                className={cn("relative mb-0.5 flex items-center gap-3 px-3 py-2.5 text-sm transition-colors", active(item.href) ? "bg-[linear-gradient(90deg,rgba(124,194,66,.22),rgba(255,255,255,.06))] font-semibold text-white before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:bg-lime" : "text-[#c9d4e3] hover:bg-white/5 hover:text-white")}>
-                <item.icon size={18} /> {item.label}
+                className={cn("relative mb-0.5 flex items-center gap-3 px-3 py-2 text-sm transition-colors", active(item.href) ? "bg-[linear-gradient(90deg,rgba(124,194,66,.22),rgba(255,255,255,.06))] font-semibold text-white before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:bg-lime" : "text-[#c9d4e3] hover:bg-white/5 hover:text-white")}>
+                <item.icon size={18} /> <span className="flex-1">{item.label}</span>
+                {item.count && counts[item.count] ? (
+                  <span className="min-w-6 rounded-full bg-gold px-1.5 py-0.5 text-center text-[0.6875rem] font-bold leading-4 text-navy" aria-label={`${counts[item.count]} new`} title={`${counts[item.count]} new, waiting for a reply`}>
+                    {counts[item.count] > 99 ? "99+" : counts[item.count]}
+                  </span>
+                ) : null}
               </Link>
             ))}
           </div>
@@ -70,14 +103,14 @@ export function AdminShell({ me, children }: { me: Me; children: React.ReactNode
     </nav>
   )
   const brand = (
-    <Link href="/admin" className="flex items-center gap-3 px-6 py-6">
+    <Link href="/admin" className="flex items-center gap-3 px-6 py-5">
       <span className="rounded-full bg-white p-0.5"><Image src="/logo.png" alt="" width={40} height={40} /></span>
       <span className="font-display text-sm font-extrabold text-white">OAOW Admin<span className="block text-[0.625rem] tracking-[0.2em] text-lime">STAFF PORTAL</span></span>
     </Link>
   )
   return (
-    <div className="font-ui flex min-h-dvh bg-[#f4f6f9]">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-navy lg:flex">
+    <div className="font-ui flex min-h-dvh bg-[#f4f6f9] print:bg-white">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-navy lg:flex print:hidden">
         {brand}
         {nav}
         <Footer me={me} />
@@ -93,8 +126,11 @@ export function AdminShell({ me, children }: { me: Me; children: React.ReactNode
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur sm:px-8">
-          <button className="p-2 text-navy lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu /></button>
+        <header className="sticky top-0 z-30 flex h-16 print:hidden items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur sm:px-8">
+          <button className="relative p-2 text-navy lg:hidden" onClick={() => setOpen(true)} aria-label={waiting ? `Open menu, ${waiting} new items` : "Open menu"}>
+            <Menu />
+            {waiting > 0 && <span aria-hidden className="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-gold ring-2 ring-white" />}
+          </button>
           <span className="hidden text-sm text-muted lg:block">One Act One Win Foundation <span className="mx-1.5 text-line">/</span> <b className="text-navy">{section}</b></span>
           <div className="flex items-center gap-3">
             <Link href="/" target="_blank" className="hidden items-center gap-1.5 text-sm font-semibold text-green sm:flex">View website <ExternalLink size={14} /></Link>
@@ -108,7 +144,7 @@ export function AdminShell({ me, children }: { me: Me; children: React.ReactNode
             </Link>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-8">{children}</main>
+        <main className="w-full flex-1 p-4 sm:p-8 print:p-0">{children}</main>
       </div>
     </div>
   )

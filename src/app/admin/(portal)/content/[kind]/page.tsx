@@ -24,7 +24,12 @@ async function List({ params, searchParams }: Pick<PageProps<"/admin/content/[ki
   if (!config) notFound()
   const search = (await searchParams).search
   const data = await admin<{ rows: Record<string, string | number | null>[]; total: number }>("content_list", { params: { kind, search: typeof search === "string" ? search : undefined, limit: 200 } })
-  const status = (r: Record<string, unknown>) => (kind === "roles" ? (r.is_open ? "Open" : "Closed") : r.published ? "Published" : "Draft")
+  const today = new Date().toISOString().slice(0, 10)
+  const status = (r: Record<string, unknown>) =>
+    kind === "roles" ? (r.is_open ? "Open" : "Closed")
+    : !r.published ? "Draft"
+    : kind === "stories" && typeof r.published_on === "string" && r.published_on > today ? "Scheduled"
+    : "Published"
   return (
     <>
       <PageTitle title={config.title} subtitle={config.description} actions={<Link href={`/admin/content/${kind}/new`} className="btn-green btn-sm">+ New {config.singular}</Link>} />

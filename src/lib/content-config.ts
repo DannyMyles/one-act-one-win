@@ -43,7 +43,7 @@ export const CONTENT: Record<string, ContentKind> = {
       { name: "image_credit_url", label: "Photo credit link", type: "text" },
       { name: "content", label: "Story", type: "rich", wide: true },
       { name: "slug", label: "Web address", type: "text", help: "Leave blank to make one from the title." },
-      { name: "published_on", label: "Publish date", type: "date" },
+      { name: "published_on", label: "Publish date", type: "date", help: "Leave as today, or pick a later date to schedule it: a published story with a future date appears on the website that day." },
       { name: "consent_confirmed", label: "Written consent is held for everyone named or pictured", type: "check", wide: true },
       { name: "featured", label: "Feature at the top of News", type: "check" },
       { name: "published", label: "Published on the website", type: "check" },

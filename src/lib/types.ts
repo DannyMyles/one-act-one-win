@@ -15,6 +15,7 @@ export interface SiteInfo {
   social: Partial<Record<"facebook" | "instagram" | "x" | "tiktok", string>>
   giving: { amounts: number[]; usd_rate: number; mpesa: boolean; card: boolean; paypal: boolean; tax_deductible: boolean }
   impact: { label: string; value: string }[]
+  analytics_id: string | null
 }
 
 export interface ProgramSummary {
@@ -153,6 +154,7 @@ export interface Me {
   user_image: string | null
   roles: string[]
   can: Record<"donations" | "volunteers" | "enquiries" | "content" | "roles" | "subscribers" | "settings" | "team", boolean>
+  two_step: { enabled: boolean; required: boolean }
 }
 
 export interface Paged<T> {

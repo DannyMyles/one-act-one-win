@@ -25,6 +25,7 @@ const BADGE: Record<string, string> = {
   New: "bg-cream text-gold-dark",
   Draft: "bg-[#eef1f4] text-muted",
   Contacted: "bg-sky text-blue",
+  Scheduled: "bg-sky text-blue",
   Paused: "bg-sky text-blue",
   Failed: "bg-rose text-[#c0392b]",
   Declined: "bg-rose text-[#c0392b]",
@@ -49,7 +50,7 @@ export function Stat({ label, value, note, tone = "text-green", icon, accent = "
       {icon && <span className={cn("flex h-14 w-14 shrink-0 items-center justify-center", accent)}>{icon}</span>}
       <div className="min-w-0">
         <p className="text-[0.8125rem] font-semibold text-muted">{label}</p>
-        <p className="mt-1.5 truncate font-display text-[1.875rem] font-bold leading-tight text-navy">{value}</p>
+        <p className={cn("mt-1.5 whitespace-nowrap font-display font-bold leading-tight text-navy", value.length > 9 ? "text-[1.375rem]" : value.length > 6 ? "text-[1.625rem]" : "text-[1.875rem]")} title={value}>{value}</p>
         {note && <p className={cn("mt-1 text-xs font-semibold", tone)}>{note}</p>}
       </div>
     </div>
