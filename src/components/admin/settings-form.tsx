@@ -83,7 +83,7 @@ export function SettingsForm({ initial }: { initial: Values }) {
       <section className={section} id="analytics">
         <div className="sm:col-span-2">
           <h2 className="font-display text-lg font-bold">Website analytics</h2>
-          <p className="mt-1 text-sm text-muted">Optional. With a Google Analytics ID set, visitors are asked first, and analytics only runs if they accept. Leave it empty for no analytics and no cookie banner.</p>
+          <p className="mt-1 text-sm text-muted">Optional. With a Google Analytics ID set, visitors are asked first, and analytics only runs if they accept. Leave it empty for no analytics. (Visitors are still asked about cookies, because the Google map sets its own.)</p>
         </div>
         {text("analytics_id", "Google Analytics measurement ID", { placeholder: "G-XXXXXXXXXX" })}
       </section>

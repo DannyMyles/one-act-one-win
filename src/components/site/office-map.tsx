@@ -1,9 +1,11 @@
 import { Clock, Mail, MapPin, Phone } from "lucide-react"
 import type { SiteInfo } from "@/lib/types"
+import { MapEmbed } from "./map-embed"
 
 /**
  * The head office on Google Maps, from the address in Settings. Embedding the map needs no API key.
- * Until a street address is entered, the map shows Nairobi.
+ * Until a street address is entered, the map shows Nairobi. The map itself (Google cookies) only
+ * loads once the visitor has accepted cookies, or asks for it.
  */
 export function OfficeMap({ site }: { site: SiteInfo }) {
   const c = site.contact
@@ -22,14 +24,7 @@ export function OfficeMap({ site }: { site: SiteInfo }) {
         </ul>
         <a href={directions} target="_blank" rel="noopener noreferrer" className="btn-gold mt-8 self-start">Get directions</a>
       </div>
-      <iframe
-        title="Map showing the One Act One Win Foundation head office"
-        src={`https://www.google.com/maps?q=${encodeURIComponent(query)}&z=14&output=embed`}
-        className="h-[340px] w-full border-0 lg:h-full lg:min-h-[420px]"
-        loading="lazy"
-        referrerPolicy="no-referrer-when-downgrade"
-        allowFullScreen
-      />
+      <MapEmbed query={query} directions={directions} />
     </div>
   )
 }
