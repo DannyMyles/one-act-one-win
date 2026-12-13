@@ -1,0 +1,142 @@
+"use client"
+
+import { useState } from "react"
+import Image from "next/image"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import {
+  BookOpen, Briefcase, ExternalLink, FileText, HandCoins, Inbox, LayoutDashboard, LogOut, Mail, MapPin, Menu,
+  Repeat, Settings, ShieldCheck, Sparkles, UserCog, Users, X,
+} from "lucide-react"
+import { logout } from "@/lib/actions/admin"
+import type { Me } from "@/lib/types"
+import { cn } from "@/lib/format"
+
+type Item = { href: string; label: string; icon: React.ElementType; can?: keyof Me["can"] }
+
+const GROUPS: { title?: string; items: Item[] }[] = [
+  {
+    items: [
+      { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/admin/donations", label: "Donations", icon: HandCoins, can: "donations" },
+      { href: "/admin/monthly", label: "Monthly gifts", icon: Repeat, can: "donations" },
+      { href: "/admin/volunteers", label: "Volunteers", icon: Users, can: "volunteers" },
+      { href: "/admin/enquiries", label: "Enquiries", icon: Inbox, can: "enquiries" },
+      { href: "/admin/subscribers", label: "Subscribers", icon: Mail, can: "subscribers" },
+    ],
+  },
+  {
+    title: "Website content",
+    items: [
+      { href: "/admin/content/stories", label: "News & stories", icon: BookOpen, can: "content" },
+      { href: "/admin/content/programs", label: "Programs", icon: Sparkles, can: "content" },
+      { href: "/admin/content/counties", label: "Counties", icon: MapPin, can: "content" },
+      { href: "/admin/content/team", label: "Board & team", icon: UserCog, can: "content" },
+      { href: "/admin/content/documents", label: "Reports & documents", icon: FileText, can: "content" },
+      { href: "/admin/content/roles", label: "Volunteer roles", icon: Briefcase, can: "roles" },
+    ],
+  },
+  {
+    title: "Settings",
+    items: [
+      { href: "/admin/settings", label: "Site & payments", icon: Settings, can: "settings" },
+      { href: "/admin/team", label: "Users & roles", icon: ShieldCheck, can: "team" },
+    ],
+  },
+]
+
+export function AdminShell({ me, children }: { me: Me; children: React.ReactNode }) {
+  const pathname = usePathname()
+  const [open, setOpen] = useState(false)
+  const active = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href))
+  const section = GROUPS.flatMap((g) => g.items).filter((i) => active(i.href)).sort((a, b) => b.href.length - a.href.length)[0]?.label ?? (pathname.startsWith("/admin/account") ? "Your account" : "Dashboard")
+  const nav = (
+    <nav className="flex-1 overflow-y-auto px-3 pb-6" aria-label="Admin">
+      {GROUPS.map((group, i) => {
+        const items = group.items.filter((item) => !item.can || me.can[item.can])
+        if (!items.length) return null
+        return (
+          <div key={i} className="mt-5">
+            {group.title && <p className="mb-2 px-3 text-[0.6562rem] font-bold uppercase tracking-[0.2em] text-[#7f93ad]">{group.title}</p>}
+            {items.map((item) => (
+              <Link key={item.href} href={item.href} onClick={() => setOpen(false)}
+                className={cn("relative mb-0.5 flex items-center gap-3 px-3 py-2.5 text-sm transition-colors", active(item.href) ? "bg-[linear-gradient(90deg,rgba(124,194,66,.22),rgba(255,255,255,.06))] font-semibold text-white before:absolute before:inset-y-1.5 before:left-0 before:w-1 before:bg-lime" : "text-[#c9d4e3] hover:bg-white/5 hover:text-white")}>
+                <item.icon size={18} /> {item.label}
+              </Link>
+            ))}
+          </div>
+        )
+      })}
+    </nav>
+  )
+  const brand = (
+    <Link href="/admin" className="flex items-center gap-3 px-6 py-6">
+      <span className="rounded-full bg-white p-0.5"><Image src="/logo.png" alt="" width={40} height={40} /></span>
+      <span className="font-display text-sm font-extrabold text-white">OAOW Admin<span className="block text-[0.625rem] tracking-[0.2em] text-lime">STAFF PORTAL</span></span>
+    </Link>
+  )
+  return (
+    <div className="font-ui flex min-h-dvh bg-[#f4f6f9]">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col bg-navy lg:flex">
+        {brand}
+        {nav}
+        <Footer me={me} />
+      </aside>
+      {open && (
+        <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true">
+          <div className="flex w-72 flex-col bg-navy">
+            <div className="flex items-center justify-between pr-3">{brand}<button onClick={() => setOpen(false)} className="p-2 text-white" aria-label="Close menu"><X /></button></div>
+            {nav}
+            <Footer me={me} />
+          </div>
+          <button className="flex-1 bg-black/40" aria-label="Close menu" onClick={() => setOpen(false)} />
+        </div>
+      )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-white/90 px-4 backdrop-blur sm:px-8">
+          <button className="p-2 text-navy lg:hidden" onClick={() => setOpen(true)} aria-label="Open menu"><Menu /></button>
+          <span className="hidden text-sm text-muted lg:block">One Act One Win Foundation <span className="mx-1.5 text-line">/</span> <b className="text-navy">{section}</b></span>
+          <div className="flex items-center gap-3">
+            <Link href="/" target="_blank" className="hidden items-center gap-1.5 text-sm font-semibold text-green sm:flex">View website <ExternalLink size={14} /></Link>
+            <span aria-hidden className="hidden h-6 w-px bg-line sm:block" />
+            <Link href="/admin/account" className="flex items-center gap-3 py-1 pl-1 pr-2 hover:bg-canvas" title="Your account">
+              <Avatar me={me} className="h-9 w-9 bg-mint text-green" />
+              <span className="hidden text-left leading-tight md:block">
+                <span className="block text-sm font-semibold text-navy">{me.full_name}</span>
+                <span className="block text-xs text-muted">{roleLabel(me)}</span>
+              </span>
+            </Link>
+          </div>
+        </header>
+        <main className="mx-auto w-full max-w-[1400px] flex-1 p-4 sm:p-8">{children}</main>
+      </div>
+    </div>
+  )
+}
+
+function initials(me: Me) {
+  return (me.full_name || me.first_name || "?").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()
+}
+
+function roleLabel(me: Me) {
+  return me.roles.join(", ").replace(/OAOW /g, "") || "Staff"
+}
+
+function Avatar({ me, className }: { me: Me; className?: string }) {
+  return <span className={cn("flex shrink-0 items-center justify-center rounded-full font-display text-sm font-extrabold", className)}>{initials(me)}</span>
+}
+
+function Footer({ me }: { me: Me }) {
+  return (
+    <div className="m-3 flex items-center gap-3 bg-white/5 p-3">
+      <Avatar me={me} className="h-10 w-10 bg-lime text-navy" />
+      <Link href="/admin/account" className="min-w-0 flex-1 hover:opacity-90">
+        <p className="truncate text-sm font-semibold text-white">{me.full_name}</p>
+        <p className="truncate text-xs text-[#9fb0c6]">{roleLabel(me)}</p>
+      </Link>
+      <form action={logout}>
+        <button className="flex h-9 w-9 items-center justify-center text-[#c9d4e3] hover:bg-white/10 hover:text-white" title="Sign out" aria-label="Sign out"><LogOut size={17} /></button>
+      </form>
+    </div>
+  )
+}

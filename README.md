@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# One Act One Win Foundation — website and admin portal
 
-## Getting Started
+One Next.js app with two sections:
 
-First, run the development server:
+- **The public website** (`src/app/(site)`): home, about and governance, programs, where we work,
+  get involved, news and stories, contact, donate.
+- **The admin portal** (`src/app/admin`): dashboard, donations, monthly gifts, volunteers, enquiries,
+  subscribers, website content, settings, users.
+
+Frappe holds the data, the business logic, sign-in and permissions, in the `one_act_one_win` module
+of the `quality_care` app. This app never talks to the database: it calls the module's API from the
+server only, so the browser never sees Frappe.
+
+## Running it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # then fill it in
+npm install
+npm run dev                  # http://localhost:3210
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`.env.local`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Name | What it is |
+|---|---|
+| `FRAPPE_URL` | Where this server reaches Frappe, e.g. `http://127.0.0.1:8000` |
+| `FRAPPE_SITE` | The Frappe site name |
+| `OAOW_FRONTEND_KEY` | Must match `oaow_frontend_key` in the site's `site_config.json` |
+| `SITE_URL` | This website's public address |
+| `SESSION_SECRET` | Encrypts the admin session cookie: `openssl rand -base64 32` |
+| `SESSION_COOKIE_SECURE` | `false` only when serving a production build over plain http |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Sign in to the portal at `/admin` with an account that holds an OAOW role (or Administrator).
 
-## Learn More
+## How it fits together
 
-To learn more about Next.js, take a look at the following resources:
+- `src/lib/frappe.ts`: every call to Frappe. Public calls send the shared key and the visitor's IP;
+  admin calls send the signed-in person's Bearer token.
+- `src/lib/public-data.ts`: public content, cached with `"use cache"` and tagged `oaow`. Saving
+  anything in the portal calls `updateTag("oaow")`, so visitors see changes straight away.
+- `src/proxy.ts`: guards `/admin`, and refreshes the Frappe token before it expires.
+- `src/lib/session.ts`: the admin session is the Frappe tokens, encrypted (A256GCM) in an httpOnly cookie.
+- `src/app/media/[...path]`: serves Frappe's public `/files` to browsers. Private files are refused.
+- `src/app/admin/upload`, `src/app/admin/export/[kind]`: photo and document uploads, and CSV exports.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Design
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Colours come from the logo (navy, green, lime, blue, gold). Headings are Montserrat and body text is
+Inter, bundled in `src/fonts` so builds don't depend on Google Fonts. Corners are square throughout.
+Until the Foundation supplies photos, brand artwork stands in: the site never uses stock photos.
+The Kenya map is drawn from real county boundaries (`src/components/site/kenya-shapes.ts`).
 
-## Deploy on Vercel
+## Checks
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run typecheck
+npm run lint
+npm run build
+```

@@ -1,26 +1,182 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --color-navy: #0f2f57;
+  --color-navy-2: #163f73;
+  --color-green: #2e8b34;
+  --color-green-dark: #236b28;
+  --color-lime: #7cc242;
+  --color-blue: #1a7fb8;
+  --color-gold: #f5b301;
+  --color-gold-dark: #d99c00;
+  --color-ink: #1b2533;
+  --color-muted: #5d6878;
+  --color-line: #e3e8ee;
+  --color-canvas: #f5f8f4;
+  --color-mint: #eaf5e6;
+  --color-sky: #e8f2f9;
+  --color-cream: #fff8e6;
+  --color-rose: #fdeceb;
+
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fredoka), ui-sans-serif, system-ui, sans-serif;
+  --font-ui: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  /* The brand uses square corners throughout. Circles (avatars, dots) say rounded-full explicitly. */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-rise: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) }
+    50% { transform: translateY(-14px) }
+  }
+  @keyframes hero-zoom {
+  from { transform: scale(1.08); }
+  to { transform: scale(1); }
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes slide-progress {
+    from { width: 0% }
+    to { width: 100% }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(18px) }
+    to { opacity: 1; transform: none }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  /* Base text size for the whole app. Tailwind sizes are in rem, so everything scales from here. */
+  html { scroll-behavior: smooth; font-size: 18px; }
+  body { @apply bg-white text-ink font-sans antialiased; }
+  .font-ui { font-weight: 400; }
+  h1, h2, h3, h4 { @apply font-display text-navy; }
+  ::selection { background: var(--color-lime); color: var(--color-navy); }
+  :focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; }
+}
+
+/* Section titles: uppercase Fredoka in the logo's colours, gold through green to blue. */
+@utility title-gradient {
+  display: inline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background-image: linear-gradient(90deg, #e9a900 0%, #7cc242 32%, #2e8b34 62%, #1a7fb8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  font-weight: 700;
+  padding-bottom: 0.06em;
+}
+/* The same on dark backgrounds, where the deep end of the gradient would disappear. */
+@utility title-gradient-light {
+  display: inline;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background-image: linear-gradient(90deg, #f5b301 0%, #b6e36b 45%, #8fd0f5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  font-weight: 700;
+  padding-bottom: 0.06em;
+}
+
+@utility container-x {
+  @apply mx-auto w-full max-w-[1480px] px-5 sm:px-8 lg:px-12;
+}
+
+@utility eyebrow {
+  @apply font-sans text-xs font-bold uppercase tracking-[0.25em] text-green;
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 whitespace-nowrap px-6 py-3.5 font-display text-sm font-bold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-gold {
+  @apply btn bg-gold text-navy hover:bg-gold-dark;
+}
+
+@utility btn-green {
+  @apply btn bg-green text-white hover:bg-green-dark;
+}
+
+@utility btn-navy {
+  @apply btn bg-navy text-white hover:bg-navy-2;
+}
+
+@utility btn-outline {
+  @apply btn border-2 border-navy bg-white text-navy hover:bg-navy hover:text-white;
+}
+
+@utility btn-ghost-white {
+  @apply btn border-2 border-white/80 text-white hover:bg-white hover:text-navy;
+}
+
+@utility btn-sm {
+  @apply px-4 py-2.5 text-xs;
+}
+
+@utility field {
+  @apply block w-full border-[1.5px] border-[#cfd7e1] bg-white px-4 py-3 text-[0.9375rem] text-ink placeholder:text-[#9aa4b1] focus:border-green focus:outline-none;
+}
+
+@utility label {
+  @apply mb-1.5 block text-[0.8125rem] font-semibold text-ink;
+}
+
+@utility card {
+  @apply border border-line bg-white;
+  box-shadow: 0 1px 2px rgb(15 47 87 / 0.04), 0 18px 40px -30px rgb(15 47 87 / 0.28);
+}
+
+/* Lift for cards that are links or invite a closer look. */
+@utility card-hover {
+  transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+  &:hover {
+    transform: translateY(-4px);
+    border-color: rgb(124 194 66 / 0.45);
+    box-shadow: 0 1px 2px rgb(15 47 87 / 0.04), 0 32px 60px -30px rgb(15 47 87 / 0.42);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:hover { transform: none; }
+  }
+}
+
+@layer components {
+  /* admin-rows: every admin table highlights the row under the pointer. */
+  .font-ui main table tbody tr { transition: background-color .15s ease; }
+  .font-ui main table tbody tr:hover { background-color: #f6f9f4; }
+
+  .prose-oaow { @apply text-[1.0625rem] leading-8 text-ink; }
+  .prose-oaow p { @apply my-5; }
+  .prose-oaow h2 { @apply mt-10 mb-3 text-2xl font-extrabold; }
+  .prose-oaow h3 { @apply mt-8 mb-2 text-xl font-bold; }
+  .prose-oaow ul { @apply my-5 list-disc pl-6; }
+  .prose-oaow ol { @apply my-5 list-decimal pl-6; }
+  .prose-oaow a { @apply font-semibold text-green underline underline-offset-4; }
+  .prose-oaow blockquote { @apply my-8 border-l-[5px] border-lime pl-6 font-display text-xl font-semibold italic text-navy; }
+  .prose-oaow img { @apply my-6 w-full; }
+}
+
+/* Livelier buttons: a small lift on hover. */
+@layer components {
+  .btn-gold, .btn-green, .btn-navy, .btn-outline, .btn-ghost-white { transition-property: color, background-color, border-color, transform, box-shadow; }
+  .btn-gold:hover, .btn-green:hover, .btn-navy:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -12px rgba(15, 47, 87, .55); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1 !important; transform: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
