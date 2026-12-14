@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Heart, Mail, Menu, Phone, Search, ShieldCheck, Smartphone, X } from "lucide-react"
@@ -76,7 +77,9 @@ export function Header({ registration, email, phone }: { registration: string; e
         </div>
       </div>
 
-      {open && (
+      {/* Rendered into <body>: the header's backdrop blur would otherwise trap this "fixed" panel inside the
+          80px header, leaving the links invisible below it. */}
+      {open && createPortal(
         <div className="fixed inset-0 z-50 flex flex-col bg-navy text-white lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="container-x flex h-20 items-center justify-between">
             <Logo light />
@@ -100,7 +103,8 @@ export function Header({ registration, email, phone }: { registration: string; e
             </Link>
             <p className="mt-6 pb-10 text-center text-xs text-white/60">Registered NGO · Cert. No. {registration}</p>
           </nav>
-        </div>
+        </div>,
+        document.body,
       )}
     </header>
     </>
